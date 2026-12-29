@@ -86,7 +86,7 @@ class Store:
         with self.lock:
             hosts = self.db.execute("select ip, name from host where snapshot = ?", (key,)).fetchall()
             out = []
-            for h in sorted(hosts, key=lambda h: [int(n) if n.isdigit() else 0 for n in h["ip"].split(".")]):
+            for h in sorted(hosts, key=address_order):
                 ports = self.db.execute(
                     "select proto, port, banner, packets from port where snapshot = ? and ip = ? order by port",
                     (key, h["ip"]),
@@ -102,6 +102,10 @@ class Store:
                 (key, ip, proto, port),
             )
             return [dict(r) for r in rows]
+
+
+def address_order(host: dict) -> list[int]:
+    return [int(n) if n.isdigit() else 0 for n in host["ip"].split(".")]
 
 
 def steady(banner: str) -> str:
@@ -131,4 +135,4 @@ def compare(before: list[dict], after: list[dict]) -> list[dict]:
         host = new.get(ip) or old[ip]
         state = "new" if ip not in old else "gone" if ip not in new else "kept"
         merged.append({"ip": ip, "name": host["name"], "state": state, "ports": ports})
-    return sorted(merged, key=lambda h: [int(n) if n.isdigit() else 0 for n in h["ip"].split(".")])
+    return sorted(merged, key=address_order)

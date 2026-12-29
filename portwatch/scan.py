@@ -100,9 +100,8 @@ def main():
     args.out.with_suffix(".json").write_text(
         json.dumps({"name": args.name, "order": args.order, "hosts": hosts}, indent=1)
     )
-    print(
-        f"{args.name}: {len(hosts)} hosts, {sum(len(h['open']) for h in hosts)} open ports, {len(packets)} packets"
-    )
+    open_count = sum(len(h["open"]) for h in hosts)
+    print(f"{args.name}: {len(hosts)} hosts, {open_count} open ports, {len(packets)} packets")
 
 
 if __name__ == "__main__":
