@@ -11,7 +11,7 @@ import socket
 import time
 from pathlib import Path
 
-from scapy.all import IP, TCP, AsyncSniffer, L3RawSocket, conf, sr, wrpcap
+from scapy.all import ARP, IP, TCP, AsyncSniffer, Ether, L3RawSocket, conf, sr, srp, wrpcap
 
 from .capture import SERVICES, printable
 
@@ -39,9 +39,19 @@ def targets(spec: str) -> list[str]:
     return [str(h) for h in hosts]
 
 
-def syn_scan(host: str, ports: list[int], timeout: float = 1.0) -> list[int]:
+def neighbours(hosts: list[str], iface: str) -> dict[str, str]:
+    """ARP for the targets on the local segment: address to MAC for those that are up."""
+    ask = Ether(dst="ff:ff:ff:ff:ff:ff") / ARP(pdst=hosts)
+    answered, _ = srp(ask, iface=iface, timeout=2, retry=1, verbose=False)
+    return {reply[ARP].psrc: reply[ARP].hwsrc for _, reply in answered}
+
+
+def syn_scan(host: str, ports: list[int], mac: str | None, iface: str, timeout: float = 1.0) -> list[int]:
     probe = IP(dst=host) / TCP(sport=random.randint(30000, 60000), dport=ports, flags="S")
-    answered, _ = sr(probe, timeout=timeout, verbose=False)
+    if mac:
+        answered, _ = srp(Ether(dst=mac) / probe, iface=iface, timeout=timeout, verbose=False)
+    else:
+        answered, _ = sr(probe, timeout=timeout, verbose=False)
     return sorted(
         {reply[TCP].sport for _, reply in answered if TCP in reply and reply[TCP].flags & 0x12 == 0x12}
     )
@@ -70,8 +80,10 @@ def scan(hosts: list[str], ports: list[int], names: dict, iface: str) -> tuple[l
     sniffer.start()
     time.sleep(0.5)
     found = []
-    for host in hosts:
-        opened = syn_scan(host, ports)
+    # On a local network only the machines that answer ARP are probed. Routed targets are all probed.
+    macs = {} if loopback else neighbours(hosts, iface)
+    for host in [h for h in hosts if h in macs] if macs else hosts:
+        opened = syn_scan(host, ports, macs.get(host), iface)
         if opened:
             found.append(
                 {

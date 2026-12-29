@@ -9,7 +9,7 @@ SERVICES = {
     143: "imap", 443: "https", 445: "smb", 587: "submission", 993: "imaps", 1883: "mqtt",
     3000: "web app", 3306: "mysql", 5000: "registry", 5060: "sip", 5432: "postgres", 6379: "redis",
     8000: "http-alt", 8080: "http-proxy", 8443: "https-alt", 9000: "app", 9200: "elasticsearch",
-    11211: "memcached",
+    11211: "memcached", 16379: "redis bus",
 }  # fmt: skip
 PACKET_LIMIT = 200_000
 ROWS_PER_PORT = 120
