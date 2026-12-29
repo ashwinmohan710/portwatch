@@ -1,0 +1,30 @@
+# A throwaway network that exists only to be scanned. After a week of unannounced changes.
+name: portlab
+networks:
+  lab:
+    driver_opts: { com.docker.network.bridge.name: portlab }
+    ipam: { config: [{ subnet: 172.30.0.0/24, gateway: 172.30.0.1 }] }
+services:
+  web:
+    image: nginx:1.27-alpine
+    networks: { lab: { ipv4_address: 172.30.0.10 } }
+  database:
+    image: postgres:16-alpine
+    environment: { POSTGRES_PASSWORD: lab-only }
+    networks: { lab: { ipv4_address: 172.30.0.11 } }
+  cache:
+    image: redis:7-alpine
+    command: ["redis-server", "--protected-mode", "no"]
+    networks: { lab: { ipv4_address: 172.30.0.12 } }
+  broker:
+    image: eclipse-mosquitto:2
+    command: ["sh", "-c", "printf 'listener 1883\\nallow_anonymous true\\n' > /tmp/m.conf && exec mosquitto -c /tmp/m.conf"]
+    networks: { lab: { ipv4_address: 172.30.0.13 } }
+  files:
+    image: httpd:2.4-alpine
+    command: ["sh", "-c", "sed -i 's/^Listen 80$$/Listen 8000/' conf/httpd.conf && exec httpd-foreground"]
+    networks: { lab: { ipv4_address: 172.30.0.14 } }
+  jumpbox:
+    image: alpine:3.20
+    command: ["sh", "-c", "apk add --no-cache busybox-extras && httpd -p 8080 -h /tmp && exec telnetd -F -p 23 -l /bin/login"]
+    networks: { lab: { ipv4_address: 172.30.0.15 } }
