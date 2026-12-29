@@ -88,7 +88,8 @@ class Store:
             out = []
             for h in sorted(hosts, key=address_order):
                 ports = self.db.execute(
-                    "select proto, port, banner, packets from port where snapshot = ? and ip = ? order by port",
+                    "select proto, port, banner, packets from port "
+                    "where snapshot = ? and ip = ? order by port",
                     (key, h["ip"]),
                 )
                 out.append({**dict(h), "ports": [{**dict(p), "service": service(p["port"])} for p in ports]})
